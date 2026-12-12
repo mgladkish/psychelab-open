@@ -143,4 +143,4 @@ Research Integrity Review is a protected, tenant-scoped, synthetic-only rehearsa
 
 ## Licence
 
-The repository remains `UNLICENSED`. Selecting an open-source licence, contributor policy, third-party notices, and content exclusions is an accountable owner decision tracked by D-018 in `DECISION_LOG.md`.
+The code is released under the MIT License (see `LICENSE`). The English IPIP items used in the Open Measures lab are public domain under IPIP's own terms, and the contributed Greek IPIP wording stays withheld until its rights are confirmed. See D-018 in `DECISION_LOG.md`.

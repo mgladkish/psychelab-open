@@ -109,10 +109,10 @@ All decisions dated 2026-07-18 unless superseded. “Accepted” means architect
 **Decision:** Better Auth is staff-only, public signup is disabled, credentials use Node's Argon2id, cookies are HTTP-only/same-site/secure in deployed environments, IP tracking is disabled, provider telemetry is disabled, and authentication rate limits use PostgreSQL rather than process memory.  
 **Consequence:** production still requires an external volumetric edge limit and MFA before real-study launch; participant identity remains separate.
 
-## D-018 — Repository licence remains undecided
+## D-018 — Repository licence: MIT
 
-**Status:** Accepted as a temporary scope guard.  
-**Decision:** `package.json` is `UNLICENSED` until the accountable owner selects and reviews an open-source licence, contributor policy, third-party notices, and any instrument-content exclusions.  
+**Status:** Decided by the owner, 12 December 2026.  
+**Decision:** The code is MIT-licensed (`LICENSE`, `package.json`). Instrument content keeps its own terms: English IPIP items are public domain; the contributed Greek IPIP wording is not reproduced until its rights are confirmed. A contributor policy is not yet set.  
 **Why:** “open platform” does not authorise the engineering team to choose legal terms on the owner's behalf.
 
 ## D-019 — Educational demonstrations are local-first
