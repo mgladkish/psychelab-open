@@ -1,0 +1,298 @@
+.page {
+  padding-bottom: clamp(3rem, 7vw, 6rem);
+}
+
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 2.2fr) minmax(14rem, 1fr);
+  align-items: end;
+  gap: clamp(2rem, 6vw, 5rem);
+  padding-block: clamp(3rem, 7vw, 6rem) clamp(3rem, 6vw, 5rem);
+}
+
+.page .hero h1 {
+  max-width: 20ch;
+  margin: 1.4rem 0 1.5rem;
+  font-size: clamp(2.65rem, 4.8vw, 4.8rem);
+  font-weight: 500;
+  letter-spacing: -0.055em;
+  line-height: 1.08;
+}
+
+.hero h1 em {
+  display: block;
+  font-family: var(--font-serif);
+  font-weight: 400;
+}
+
+.introduction {
+  max-width: 42rem;
+  margin-bottom: 0;
+  color: var(--ink-soft);
+  font-size: clamp(1.05rem, 1.45vw, 1.2rem);
+  line-height: 1.65;
+}
+
+.startingPoint {
+  padding-left: 1.5rem;
+  border-left: 1px solid var(--line-strong);
+}
+
+.page .startingPoint h2 {
+  margin: 1rem 0;
+  font-size: clamp(1.45rem, 2.2vw, 2rem);
+  font-weight: 500;
+  line-height: 1.18;
+}
+
+.startingPoint > p:not(:first-child) {
+  color: var(--ink-soft);
+  font-size: 0.92rem;
+  line-height: 1.65;
+}
+
+.startingPoint > p:last-child {
+  margin-bottom: 0;
+}
+
+.page p.smallNote {
+  font-size: 0.78rem;
+  line-height: 1.65;
+}
+
+.sectionHeading {
+  max-width: 49rem;
+  margin-bottom: 2rem;
+}
+
+.page .sectionHeading h2 {
+  margin: 1rem 0;
+  font-size: clamp(1.8rem, 3vw, 2.65rem);
+  font-weight: 500;
+  line-height: 1.15;
+}
+
+.sectionHeading > p:last-child {
+  margin-bottom: 0;
+  color: var(--ink-soft);
+  font-size: 1rem;
+  line-height: 1.65;
+}
+
+.directions {
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+}
+
+.direction {
+  display: grid;
+  grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.9fr);
+  gap: clamp(1.75rem, 4vw, 3.5rem);
+  padding: clamp(1.25rem, 3vw, 2.5rem);
+  scroll-margin-top: 8rem;
+}
+
+.direction + .direction {
+  border-top: 1px solid var(--line-strong);
+}
+
+.page .directionHeading h3 {
+  margin: 1rem 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.5rem, 2.2vw, 2rem);
+  font-weight: 500;
+  letter-spacing: -0.035em;
+  line-height: 1.2;
+}
+
+.directionHeading > p:not(:first-child) {
+  color: var(--ink-soft);
+  font-size: 0.9rem;
+  line-height: 1.65;
+}
+
+.directionHeading p.readinessLabel {
+  width: fit-content;
+  margin: 1.4rem 0 0;
+  padding: 0.45rem 0.6rem;
+  border: 1px solid var(--line);
+  background: var(--surface-muted);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  line-height: 1.5;
+}
+
+.studyPlan {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-content: start;
+  gap: 1.75rem 2rem;
+  margin: 0;
+}
+
+.studyPlan dt {
+  margin-bottom: 0.65rem;
+  color: var(--ink-soft);
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  letter-spacing: 0.055em;
+  line-height: 1.45;
+  text-transform: uppercase;
+}
+
+.studyPlan dd {
+  margin: 0;
+  font-size: 0.93rem;
+  line-height: 1.65;
+}
+
+.textLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3em;
+  min-height: 2.75rem;
+  width: fit-content;
+  color: var(--periwinkle);
+  font-size: 0.88rem;
+  line-height: 1.5;
+  text-decoration: underline;
+  text-decoration-color: var(--line-strong);
+  text-underline-offset: 0.25em;
+}
+
+.studyPlan .textLink {
+  display: flex;
+  margin-top: 0.45rem;
+}
+
+.textLink:hover {
+  color: var(--ink);
+  text-decoration-color: currentColor;
+}
+
+.textLink:active {
+  color: var(--periwinkle);
+}
+
+.supervision {
+  padding-top: clamp(3rem, 6vw, 5rem);
+}
+
+.steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 2rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.steps li {
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--line-strong);
+}
+
+.page .steps h3 {
+  margin: 0.9rem 0 0.7rem;
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 500;
+}
+
+.steps p {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 0.92rem;
+  line-height: 1.65;
+}
+
+.broaderDirections {
+  margin-top: 2.5rem;
+  padding-block: 1.2rem;
+  border-block: 1px solid var(--line);
+}
+
+.broaderDirections summary {
+  width: fit-content;
+  min-height: 2.75rem;
+  align-content: center;
+  color: var(--ink);
+  font-size: 1rem;
+}
+
+.broaderDirections summary:hover {
+  color: var(--periwinkle);
+}
+
+.broaderDirections > p {
+  max-width: var(--reading-width);
+  margin: 1rem 0 0;
+  color: var(--ink-soft);
+  font-size: 0.95rem;
+  line-height: 1.7;
+}
+
+.boundary {
+  display: grid;
+  grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.9fr);
+  gap: clamp(1.75rem, 4vw, 3.5rem);
+  padding-top: 3rem;
+}
+
+.page .boundary h2 {
+  margin: 1rem 0;
+  font-size: 1.65rem;
+  font-weight: 500;
+  line-height: 1.2;
+}
+
+.boundary p:not(:global(.tech-label)) {
+  color: var(--ink-soft);
+  font-size: 0.82rem;
+  line-height: 1.7;
+}
+
+@media (max-width: 56rem) {
+  .hero {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2rem;
+  }
+
+  .startingPoint {
+    max-width: 43rem;
+  }
+
+  .direction {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.75rem;
+  }
+
+  .directionHeading {
+    max-width: 39rem;
+  }
+
+  .steps {
+    gap: 1.25rem;
+  }
+}
+
+@media (max-width: 38rem) {
+  .studyPlan,
+  .steps,
+  .boundary {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .studyPlan {
+    gap: 1.25rem;
+  }
+
+  .steps {
+    gap: 1.75rem;
+  }
+
+  .boundary {
+    gap: 0.8rem;
+  }
+}

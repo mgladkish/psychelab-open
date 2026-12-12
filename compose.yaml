@@ -1,0 +1,131 @@
+name: psychelab-open
+
+x-app-environment: &app-environment
+  APP_ENV: development
+  NEXT_PUBLIC_APP_URL: http://localhost:3000
+  DATABASE_URL: postgresql://psychelab:local-only-change-me@database:5432/psychelab
+  DATABASE_PRINCIPAL_MODE: local_set_role
+  DATABASE_POOL_MAX: "10"
+  LOG_LEVEL: info
+  BETTER_AUTH_SECRET: local-only-auth-secret-at-least-32-characters
+  BETTER_AUTH_URL: http://localhost:3000
+  PUBLIC_ANALYTICS_ENABLED: "false"
+  AI_ENABLED: "false"
+  AI_GLOBAL_KILL_SWITCH: "true"
+  AI_DAILY_COST_CAP_USD: "0"
+  AZURE_AI_ENABLED: "false"
+  OPENAI_COMPATIBLE_ENABLED: "false"
+  PARTICIPANT_CODE_PEPPER: local-only-participant-pepper-change-me
+  RANDOMISATION_SECRET: local-only-randomisation-secret-change-me
+  EXPORT_ENCRYPTION_KEY: local-only-export-encryption-key-change-me
+
+services:
+  database:
+    image: postgres:18.1-bookworm@sha256:cc9f4143a8d2fa8cf3749d0cb4d26ecf2d53a77a2ac807e9ebd67ae22426221a
+    environment:
+      POSTGRES_DB: psychelab
+      POSTGRES_USER: psychelab
+      POSTGRES_PASSWORD: local-only-change-me
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U psychelab -d psychelab"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+    restart: unless-stopped
+
+  migrate:
+    build:
+      context: .
+      target: operations
+    command: ["npm", "run", "db:bootstrap:local"]
+    environment:
+      <<: *app-environment
+      ALLOW_LOCAL_DATABASE_ROLE_PROVISIONING: I_UNDERSTAND_THESE_ROLES_ARE_FOR_DISPOSABLE_LOCAL_OR_CI_DATABASES
+    depends_on:
+      database:
+        condition: service_healthy
+    restart: "no"
+
+  web:
+    build:
+      context: .
+      target: runner
+    environment:
+      <<: *app-environment
+      APP_ENV: public-demo
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    ports:
+      - "127.0.0.1:3000:3000"
+    init: true
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m,mode=1777
+      - /app/.next/cache:size=32m,mode=1777
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+
+  synthetic-seed:
+    profiles: ["synthetic"]
+    build:
+      context: .
+      target: operations
+    command: ["npm", "run", "db:seed"]
+    environment:
+      <<: *app-environment
+      ALLOW_SYNTHETIC_SEED: I_UNDERSTAND_THIS_IS_SYNTHETIC_LOCAL_DATA
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    restart: "no"
+
+  backup:
+    profiles: ["operations"]
+    build:
+      context: .
+      target: operations
+    command: ["npm", "run", "db:backup"]
+    environment:
+      <<: *app-environment
+      BACKUP_FILE: ${BACKUP_FILE:-/backups/psychelab-local.dump}
+      BACKUP_OVERWRITE: ${BACKUP_OVERWRITE:-false}
+    depends_on:
+      database:
+        condition: service_healthy
+    volumes:
+      - database_backups:/backups
+    restart: "no"
+
+  restore:
+    profiles: ["restore"]
+    build:
+      context: .
+      target: operations
+    command: ["npm", "run", "db:restore:local"]
+    environment:
+      <<: *app-environment
+      ALLOW_LOCAL_DATABASE_ROLE_PROVISIONING: I_UNDERSTAND_THESE_ROLES_ARE_FOR_DISPOSABLE_LOCAL_OR_CI_DATABASES
+      RESTORE_FILE: ${RESTORE_FILE:-/backups/psychelab-local.dump}
+      RESTORE_ACKNOWLEDGEMENT: ${RESTORE_ACKNOWLEDGEMENT:-}
+      RESTORE_SERVICE_ISOLATION_ACK: ${RESTORE_SERVICE_ISOLATION_ACK:-}
+      RESTORE_TOMBSTONE_MODE: ${RESTORE_TOMBSTONE_MODE:-}
+      RESTORE_TOMBSTONE_HOOK: ${RESTORE_TOMBSTONE_HOOK:-}
+    depends_on:
+      database:
+        condition: service_healthy
+    volumes:
+      - database_backups:/backups
+    restart: "no"
+
+volumes:
+  postgres_data:
+  database_backups:

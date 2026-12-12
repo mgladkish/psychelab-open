@@ -1,0 +1,14 @@
+# Gitleaks configuration for PsycheLab Open.
+# Real credentials must never appear in source. Allowlisted paths are synthetic
+# fixtures and disposable local markers only.
+
+title = "psychelab-open"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Synthetic unit/integration fixtures use opaque idempotency markers that trip generic-api-key"
+paths = [
+  '''(^|/)tests/''',
+]

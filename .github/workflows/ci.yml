@@ -1,0 +1,547 @@
+name: Continuous integration
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+  push:
+    branches: [main]
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  CI: "true"
+  APP_ENV: test
+  NEXT_PUBLIC_APP_URL: http://127.0.0.1:3407
+  BETTER_AUTH_URL: http://127.0.0.1:3407
+  AI_ENABLED: "false"
+  AI_GLOBAL_KILL_SWITCH: "true"
+  AI_DAILY_COST_CAP_USD: "0"
+  AZURE_AI_ENABLED: "false"
+  OPENAI_COMPATIBLE_ENABLED: "false"
+  DATABASE_PRINCIPAL_MODE: local_set_role
+  ALLOW_LOCAL_DATABASE_ROLE_PROVISIONING: I_UNDERSTAND_THESE_ROLES_ARE_FOR_DISPOSABLE_LOCAL_OR_CI_DATABASES
+  LOCAL_WEB_DATABASE_PASSWORD: local-web-only-change-me
+
+jobs:
+  changes:
+    name: Classify changes
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      category: ${{ steps.classify.outputs.category }}
+      docs_only: ${{ steps.classify.outputs.docs_only }}
+      ui_localization: ${{ steps.classify.outputs.ui_localization }}
+      domain_evaluator: ${{ steps.classify.outputs.domain_evaluator }}
+      full_suite: ${{ steps.classify.outputs.full_suite }}
+      dependencies_changed: ${{ steps.classify.outputs.dependencies_changed }}
+      browser_mode: ${{ steps.classify.outputs.browser_mode }}
+      focused_browser_tests: ${{ steps.classify.outputs.focused_browser_tests }}
+      changed_count: ${{ steps.classify.outputs.changed_count }}
+    steps:
+      - name: Check out repository history
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          fetch-depth: 0
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24.18.0
+
+      - name: Test change classifier
+        run: npm run test:ci-classifier
+
+      - name: Classify changed paths
+        id: classify
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha || '' }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          FORCE_FULL: ${{ contains(github.event.pull_request.labels.*.name, 'full-suite') }}
+        run: >-
+          node scripts/classify-ci-changes.mjs
+          --event "$EVENT_NAME"
+          --base "$BASE_SHA"
+          --head "$HEAD_SHA"
+          --force-full "$FORCE_FULL"
+          >> "$GITHUB_OUTPUT"
+
+      - name: Publish classification summary
+        env:
+          CATEGORY: ${{ steps.classify.outputs.category }}
+          FULL_SUITE: ${{ steps.classify.outputs.full_suite }}
+          BROWSER_MODE: ${{ steps.classify.outputs.browser_mode }}
+          DEPENDENCIES_CHANGED: ${{ steps.classify.outputs.dependencies_changed }}
+          CHANGED_COUNT: ${{ steps.classify.outputs.changed_count }}
+        run: |
+          {
+            echo "### CI change classification"
+            echo ""
+            echo "- Category: \`$CATEGORY\`"
+            echo "- Full suite: \`$FULL_SUITE\`"
+            echo "- Browser mode: \`$BROWSER_MODE\`"
+            echo "- Dependencies changed: \`$DEPENDENCIES_CHANGED\`"
+            echo "- Changed paths: \`$CHANGED_COUNT\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  quality:
+    name: Quality and coverage
+    needs: changes
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - name: Confirm change classifier
+        env:
+          CLASSIFIER_RESULT: ${{ needs.changes.result }}
+        run: test "$CLASSIFIER_RESULT" = "success"
+
+      - name: Check out repository
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          fetch-depth: 0
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24.18.0
+          cache: npm
+
+      - name: Pin npm to packageManager version
+        run: |
+          npm install -g npm@11.13.0
+          test "$(npm -v)" = "11.13.0"
+
+      - name: Install locked dependencies
+        run: npm ci --no-audit
+
+      - name: Reconfirm documentation-only classification
+        if: needs.changes.outputs.category == 'docs'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          git diff --check "$BASE_SHA" "$HEAD_SHA"
+          test "$(node scripts/classify-ci-changes.mjs --event pull_request --base "$BASE_SHA" --head "$HEAD_SHA" --force-full false | grep '^category=')" = "category=docs"
+
+      - name: Check formatting
+        run: npm run format:check
+
+      - name: Lint
+        if: needs.changes.outputs.category != 'docs'
+        run: npm run lint
+
+      - name: Typecheck
+        if: needs.changes.outputs.category != 'docs'
+        run: npm run typecheck
+
+      - name: Focused localisation and directory tests
+        if: needs.changes.outputs.category == 'ui'
+        run: >-
+          npx vitest run
+          tests/unit/locale-parity.test.ts
+          tests/unit/module-registry.test.ts
+          tests/unit/site-directory.test.ts
+
+      - name: Check Drizzle schema and migration history
+        if: needs.changes.outputs.full_suite == 'true'
+        run: npm run db:check
+
+      - name: Quality tests with coverage thresholds
+        if: needs.changes.outputs.category == 'domain' || needs.changes.outputs.full_suite == 'true'
+        run: npm run test:coverage:quality
+
+  postgres-execution:
+    name: Live PostgreSQL execution
+    needs: changes
+    if: needs.changes.outputs.full_suite == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:18.1-bookworm@sha256:cc9f4143a8d2fa8cf3749d0cb4d26ecf2d53a77a2ac807e9ebd67ae22426221a
+        env:
+          POSTGRES_DB: psychelab_ci
+          POSTGRES_USER: psychelab_ci
+          POSTGRES_PASSWORD: ci-local-only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U psychelab_ci -d psychelab_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      DATABASE_URL: postgresql://psychelab_ci:ci-local-only@127.0.0.1:5432/psychelab_ci
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          fetch-depth: 0
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24.18.0
+          cache: npm
+
+      - name: Pin npm to packageManager version
+        run: |
+          npm install -g npm@11.13.0
+          test "$(npm -v)" = "11.13.0"
+
+      - name: Install locked dependencies
+        run: npm ci --no-audit
+
+      - name: Provision disposable non-login database roles
+        run: npm run db:roles:local
+
+      - name: Migrate an empty PostgreSQL 18 database
+        run: npm run db:migrate:checked
+
+      - name: Integration schema and service contract tests
+        run: npm run test:integration
+
+      - name: Live local_set_role principal, audit, and limiter tests
+        env:
+          LIVE_POSTGRES_PRINCIPAL_TESTS: "1"
+        run: >-
+          npx vitest run
+          tests/integration/live-postgres-principals.test.ts
+          tests/integration/live-postgres-audit-rate-limit.test.ts
+
+      - name: Re-provision direct separate_credentials test principals
+        env:
+          PROVISION_SEPARATE_SERVICE_LOGINS: "true"
+        run: npm run db:roles:local
+
+      - name: Test direct separate_credentials principal isolation
+        env:
+          LIVE_POSTGRES_PRINCIPAL_TESTS: "1"
+          LIVE_POSTGRES_SEPARATE_CREDENTIALS_TESTS: "1"
+          DATABASE_PRINCIPAL_MODE: separate_credentials
+        run: npx vitest run tests/integration/live-postgres-principals.test.ts
+
+      - name: Create disposable upgrade database
+        run: |
+          PGPASSWORD=ci-local-only psql -h 127.0.0.1 -U psychelab_ci -d psychelab_ci -c "create database psychelab_upgrade"
+          PGPASSWORD=ci-local-only psql -h 127.0.0.1 -U psychelab_ci -d psychelab_upgrade -c "select 1"
+
+      - name: Fetch foundation tag
+        run: git fetch --tags --force origin tag v0.1.0-foundation
+
+      - name: Upgrade from v0.1.0-foundation fixture
+        env:
+          DATABASE_URL: postgresql://psychelab_ci:ci-local-only@127.0.0.1:5432/psychelab_upgrade
+        run: npm run db:upgrade-from-foundation
+
+  postgres:
+    name: Live PostgreSQL
+    needs: [changes, postgres-execution]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Confirm PostgreSQL gate
+        env:
+          CLASSIFIER_RESULT: ${{ needs.changes.result }}
+          REQUIRED: ${{ needs.changes.outputs.full_suite }}
+          EXECUTION_RESULT: ${{ needs.postgres-execution.result }}
+        run: |
+          test "$CLASSIFIER_RESULT" = "success"
+          if [ "$REQUIRED" = "true" ]; then
+            test "$EXECUTION_RESULT" = "success"
+          else
+            test "$EXECUTION_RESULT" = "skipped"
+            echo "PostgreSQL is not relevant for this bounded change category."
+          fi
+
+  browser-execution:
+    name: Browser execution
+    needs: changes
+    if: needs.changes.outputs.browser_mode != 'none'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24.18.0
+          cache: npm
+
+      - name: Pin npm to packageManager version
+        run: |
+          npm install -g npm@11.13.0
+          test "$(npm -v)" = "11.13.0"
+
+      - name: Install locked dependencies
+        run: npm ci --no-audit
+
+      - name: Build production application
+        env:
+          APP_ENV: public-demo
+        run: npm run build
+
+      - name: Restore Playwright browser cache
+        id: playwright-cache
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-${{ runner.arch }}-playwright-${{ hashFiles('package-lock.json') }}
+
+      - name: Install all Playwright browsers and system dependencies
+        if: needs.changes.outputs.browser_mode == 'full' && steps.playwright-cache.outputs.cache-hit != 'true'
+        run: npx playwright install --with-deps chromium firefox webkit
+
+      - name: Install Chromium and system dependencies
+        if: needs.changes.outputs.browser_mode != 'full' && steps.playwright-cache.outputs.cache-hit != 'true'
+        run: npx playwright install --with-deps chromium
+
+      - name: Install all Playwright system dependencies
+        if: needs.changes.outputs.browser_mode == 'full' && steps.playwright-cache.outputs.cache-hit == 'true'
+        run: npx playwright install-deps chromium firefox webkit
+
+      - name: Install Chromium system dependencies
+        if: needs.changes.outputs.browser_mode != 'full' && steps.playwright-cache.outputs.cache-hit == 'true'
+        run: npx playwright install-deps chromium
+
+      - name: Focused UI and localisation browser checks
+        if: needs.changes.outputs.browser_mode == 'ui'
+        run: >-
+          npx playwright test
+          tests/e2e/shell.spec.ts
+          tests/e2e/ui-foundation.spec.ts
+          tests/e2e/public-directories.spec.ts
+          tests/e2e/accessibility.spec.ts
+          --project=chromium
+
+      - name: Focused evaluator browser checks
+        if: needs.changes.outputs.browser_mode == 'domain'
+        env:
+          FOCUSED_BROWSER_TESTS: ${{ needs.changes.outputs.focused_browser_tests }}
+        run: npx playwright test $FOCUSED_BROWSER_TESTS --project=chromium
+
+      - name: Evaluator accessibility checks
+        if: needs.changes.outputs.browser_mode == 'domain'
+        run: npm run test:a11y -- --project=chromium
+
+      - name: Run Chromium browser tests
+        if: needs.changes.outputs.browser_mode == 'full'
+        run: npm run test:browser -- --project=chromium
+
+      - name: Run Chromium accessibility tests
+        if: needs.changes.outputs.browser_mode == 'full'
+        run: npm run test:a11y -- --project=chromium
+
+      - name: Run Chromium timing tests
+        if: needs.changes.outputs.browser_mode == 'full'
+        run: npm run test:timing -- --project=chromium
+
+      - name: Firefox and WebKit functional smoke
+        if: needs.changes.outputs.browser_mode == 'full'
+        run: npx playwright test tests/e2e/shell.spec.ts --project=firefox --project=webkit
+
+  browser:
+    name: Production build and browsers
+    needs: [changes, browser-execution]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Confirm browser gate
+        env:
+          CLASSIFIER_RESULT: ${{ needs.changes.result }}
+          MODE: ${{ needs.changes.outputs.browser_mode }}
+          EXECUTION_RESULT: ${{ needs.browser-execution.result }}
+        run: |
+          test "$CLASSIFIER_RESULT" = "success"
+          if [ "$MODE" = "none" ]; then
+            test "$EXECUTION_RESULT" = "skipped"
+            echo "Browser execution is not relevant for documentation-only changes."
+          else
+            test "$EXECUTION_RESULT" = "success"
+          fi
+
+  supply-chain-execution:
+    name: Supply-chain and container execution
+    needs: changes
+    if: needs.changes.outputs.full_suite == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          fetch-depth: 0
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24.18.0
+          cache: npm
+
+      - name: Pin npm to packageManager version
+        run: |
+          npm install -g npm@11.13.0
+          test "$(npm -v)" = "11.13.0"
+
+      - name: Install locked dependencies
+        run: npm ci --no-audit
+
+      - name: Audit dependencies
+        run: npm run audit
+
+      - name: Dependency licence report
+        run: npx --yes license-checker-rseidelsohn@4.4.2 --production --summary --failOn 'GPL;AGPL;SSPL'
+
+      - name: Generate CycloneDX SBOM
+        run: npx --yes @cyclonedx/cyclonedx-npm@3.1.0 --output-file sbom.cdx.json --omit dev
+
+      - name: Upload SBOM artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: sbom-cdx
+          path: sbom.cdx.json
+
+      - name: Secret history scan (gitleaks)
+        run: |
+          docker run --rm \
+            -v "$PWD:/repo:ro" \
+            zricethezav/gitleaks:v8.28.0@sha256:cdbb7c955abce02001a9f6c9f602fb195b7fadc1e812065883f695d1eeaba854 \
+            detect --source=/repo --config=/repo/.gitleaks.toml --verbose --redact --no-banner
+
+      - name: Validate Compose file
+        run: docker compose -f compose.yaml config --quiet
+
+      - name: Build production container
+        run: docker build --target runner --tag psychelab-open:ci .
+
+      - name: Assert non-root container user
+        run: |
+          user="$(docker run --rm --entrypoint id psychelab-open:ci -u)"
+          test "$user" != "0"
+
+      - name: Scan production image (Trivy)
+        uses: aquasecurity/trivy-action@c07df6fec6fa692e6fd1200d50aaa1fdd66f03c8 # master
+        with:
+          image-ref: psychelab-open:ci
+          format: table
+          exit-code: "1"
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+
+  supply-chain:
+    name: Supply chain and container
+    needs: [changes, supply-chain-execution]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Confirm supply-chain gate
+        env:
+          CLASSIFIER_RESULT: ${{ needs.changes.result }}
+          REQUIRED: ${{ needs.changes.outputs.full_suite }}
+          EXECUTION_RESULT: ${{ needs.supply-chain-execution.result }}
+        run: |
+          test "$CLASSIFIER_RESULT" = "success"
+          if [ "$REQUIRED" = "true" ]; then
+            test "$EXECUTION_RESULT" = "success"
+          else
+            test "$EXECUTION_RESULT" = "skipped"
+            echo "Container and supply-chain execution is not relevant for this bounded change category."
+          fi
+
+  dependency-audit:
+    name: Dependency audit
+    needs: changes
+    if: github.event_name == 'pull_request' && needs.changes.outputs.dependencies_changed == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    permissions:
+      contents: read
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24.18.0
+          cache: npm
+
+      - name: Pin npm to packageManager version
+        run: |
+          npm install -g npm@11.13.0
+          test "$(npm -v)" = "11.13.0"
+
+      - name: Install locked dependencies
+        run: npm ci --no-audit
+
+      - name: Validate locked dependency graph
+        run: npm ls --all
+
+      - name: Audit locked dependencies
+        run: npm run audit
+
+  security-regression-execution:
+    name: Security regression execution
+    needs: changes
+    if: needs.changes.outputs.full_suite == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24.18.0
+          cache: npm
+
+      - name: Pin npm to packageManager version
+        run: |
+          npm install -g npm@11.13.0
+          test "$(npm -v)" = "11.13.0"
+
+      - name: Install locked dependencies
+        run: npm ci --no-audit
+
+      - name: Security and route policy tests
+        run: npm run test:security
+
+      - name: Operations security contracts
+        run: npm run test:operations
+
+  security-regression:
+    name: Security regression
+    needs: [changes, security-regression-execution]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Confirm security gate
+        env:
+          CLASSIFIER_RESULT: ${{ needs.changes.result }}
+          REQUIRED: ${{ needs.changes.outputs.full_suite }}
+          EXECUTION_RESULT: ${{ needs.security-regression-execution.result }}
+        run: |
+          test "$CLASSIFIER_RESULT" = "success"
+          if [ "$REQUIRED" = "true" ]; then
+            test "$EXECUTION_RESULT" = "success"
+          else
+            test "$EXECUTION_RESULT" = "skipped"
+            echo "Security regression execution is not relevant for this bounded change category."
+          fi

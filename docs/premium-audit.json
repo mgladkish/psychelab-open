@@ -1,0 +1,18 @@
+{
+  "status": "incomplete",
+  "mode": "strict",
+  "tool": "C:\\Users\\cloud\\.codex\\plugins\\cache\\openai-curated-remote\\frontend-design-premium\\1.4.0\\skills\\frontend-design-premium\\scripts\\audit_project.py",
+  "reason": "Official static auditor did not complete within a bounded 55-second subprocess run and was terminated. This is not a static pass.",
+  "scope": ["src/app", "src/components"],
+  "manual_evidence": [
+    "DESIGN.md",
+    "UX-CONTRACT.md",
+    "docs/psychelab-audit-implementation.md",
+    "design-qa.md"
+  ],
+  "pending_evidence": [],
+  "limits": [
+    "Manual and runtime evidence do not substitute for a completed strict static audit.",
+    "No hidden exclusions or edits to the official auditor were used in this attempt."
+  ]
+}

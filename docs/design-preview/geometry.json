@@ -1,0 +1,79 @@
+[
+  {
+    "name": "light",
+    "route": "/en",
+    "theme": "light",
+    "width": 1440,
+    "viewport": 1440,
+    "document": 1440,
+    "reducedMotion": true,
+    "observedTheme": "light",
+    "errors": []
+  },
+  {
+    "name": "dark",
+    "route": "/en",
+    "theme": "dark",
+    "width": 1440,
+    "viewport": 1440,
+    "document": 1440,
+    "reducedMotion": true,
+    "observedTheme": "dark",
+    "errors": []
+  },
+  {
+    "name": "mobile",
+    "route": "/en",
+    "theme": "light",
+    "width": 390,
+    "viewport": 390,
+    "document": 390,
+    "reducedMotion": true,
+    "observedTheme": "light",
+    "errors": []
+  },
+  {
+    "name": "greek-mobile",
+    "route": "/el",
+    "theme": "dark",
+    "width": 390,
+    "viewport": 390,
+    "document": 390,
+    "reducedMotion": true,
+    "observedTheme": "dark",
+    "errors": []
+  },
+  {
+    "name": "directory",
+    "route": "/en/modules",
+    "theme": "light",
+    "width": 1440,
+    "viewport": 1440,
+    "document": 1440,
+    "reducedMotion": true,
+    "observedTheme": "light",
+    "errors": []
+  },
+  {
+    "name": "tool-dark",
+    "route": "/en/tools/research-design-adversary",
+    "theme": "dark",
+    "width": 1440,
+    "viewport": 1440,
+    "document": 1440,
+    "reducedMotion": true,
+    "observedTheme": "dark",
+    "errors": []
+  },
+  {
+    "name": "research",
+    "route": "/en/research",
+    "theme": "light",
+    "width": 1440,
+    "viewport": 1440,
+    "document": 1440,
+    "reducedMotion": true,
+    "observedTheme": "light",
+    "errors": []
+  }
+]

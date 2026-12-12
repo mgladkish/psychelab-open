@@ -1,0 +1,504 @@
+/* Phase 3B: external lookup and deterministic budget instrument surfaces. */
+
+.tool-external-boundary {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 1rem;
+  align-items: start;
+  padding: 1.25rem 1.4rem;
+  border-left: 3px solid color-mix(in srgb, var(--cyan-muted) 68%, transparent);
+  background: var(--surface-muted);
+}
+
+.tool-external-boundary__mark {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  padding: 0.4rem 0.6rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 0.35rem;
+  color: var(--blue);
+  font-family: "SFMono-Regular", Consolas, monospace;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+}
+
+.tool-external-boundary h2,
+.tool-assumption-list h3,
+.tool-calculation-breakdown h3 {
+  margin: 0.45rem 0 0.7rem;
+  font-family: inherit;
+  font-size: 1.1rem;
+  font-weight: 780;
+  letter-spacing: -0.01em;
+  line-height: 1.35;
+}
+
+.tool-external-boundary__body,
+.tool-assumption-list > p,
+.tool-assumption-list__footer {
+  color: var(--ink-soft);
+  line-height: 1.65;
+}
+
+.tool-external-boundary__body > :last-child,
+.tool-assumption-list__footer > :last-child {
+  margin-bottom: 0;
+}
+
+.tool-external-boundary__providers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0.9rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tool-external-boundary__providers li {
+  padding: 0.32rem 0.55rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  color: var(--ink-soft);
+  font-family: "SFMono-Regular", Consolas, monospace;
+  font-size: 0.7rem;
+  font-weight: 750;
+  letter-spacing: 0.04em;
+}
+
+.tool-metric-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1px;
+  margin: 0;
+  padding: 1px;
+  border-radius: 0.6rem;
+  background: var(--line);
+  overflow: hidden;
+}
+
+.tool-metric-grid > div {
+  min-width: 0;
+  padding: 0.9rem;
+  background: var(--surface-sunken);
+}
+
+.tool-metric-grid dt {
+  color: var(--ink-soft);
+  font-family: "SFMono-Regular", Consolas, monospace;
+  font-size: 0.68rem;
+  font-weight: 720;
+  letter-spacing: 0.06em;
+  line-height: 1.4;
+  text-transform: uppercase;
+}
+
+.tool-metric-grid dd {
+  margin: 0.35rem 0 0;
+  color: var(--ink);
+  font-weight: 760;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.tool-calculation-breakdown,
+.tool-assumption-list {
+  padding: clamp(1.25rem, 3vw, 2rem);
+  border-radius: 0.8rem;
+}
+
+.tool-calculation-breakdown {
+  border-top: 2px solid color-mix(in srgb, var(--periwinkle) 58%, transparent);
+}
+
+.tool-calculation-breakdown dl {
+  display: grid;
+  margin: 1.25rem 0 0;
+  border-top: 1px solid var(--line);
+}
+
+.tool-calculation-breakdown dl > div {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 1rem;
+  padding: 0.85rem 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.tool-calculation-breakdown dt {
+  color: var(--ink-soft);
+}
+
+.tool-calculation-breakdown dd {
+  margin: 0;
+  font-weight: 780;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.tool-assumption-list {
+  border-left: 3px solid color-mix(in srgb, var(--periwinkle) 50%, transparent);
+}
+
+.tool-assumption-list ul {
+  margin: 1rem 0 0;
+  padding-left: 1.25rem;
+}
+
+.tool-assumption-list li + li {
+  margin-top: 0.55rem;
+}
+
+.open-access-finder__boundaries,
+.study-budget-planner__boundaries {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.open-access-finder__examples,
+.study-budget-planner__examples,
+.open-access-finder__lookup-instrument,
+.study-budget-planner__controls,
+.open-access-finder__results,
+.study-budget-planner__results {
+  width: 100%;
+  max-width: 72rem;
+  min-width: 0;
+  margin-inline: auto;
+}
+
+.open-access-finder__examples,
+.study-budget-planner__examples,
+.open-access-finder__lookup-instrument,
+.study-budget-planner__controls {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.open-access-finder__section-heading,
+.study-budget-planner__section-heading {
+  max-width: 54rem;
+  margin-bottom: 1.25rem;
+}
+
+.open-access-finder__section-heading h2,
+.study-budget-planner__section-heading h2 {
+  margin-bottom: 0.65rem;
+  font-size: clamp(2rem, 4vw, 3.35rem);
+}
+
+.open-access-finder__section-heading p,
+.study-budget-planner__section-heading p {
+  margin: 0;
+  color: var(--ink-soft);
+}
+
+.open-access-finder__lookup-instrument form,
+.study-budget-planner__controls form {
+  display: grid;
+  gap: 1rem;
+}
+
+.open-access-finder .tool-form-section {
+  max-width: none;
+}
+
+.open-access-finder .tool-field-grid {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.open-access-finder__field,
+.study-budget-planner__field {
+  min-width: 0;
+  display: grid;
+  gap: 0.4rem;
+}
+
+.open-access-finder__field label,
+.study-budget-planner__field {
+  color: var(--ink);
+  font-size: 0.86rem;
+  font-weight: 740;
+  line-height: 1.4;
+}
+
+.open-access-finder__field input,
+.study-budget-planner .study-budget-planner__field input,
+.study-budget-planner__field select {
+  width: 100%;
+  min-width: 0;
+  min-height: 2.9rem;
+  padding: 0.68rem 0.78rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 0.45rem;
+  background: var(--surface-sunken);
+  color: var(--ink);
+  font: inherit;
+  line-height: 1.45;
+}
+
+.open-access-finder__field input:hover,
+.study-budget-planner .study-budget-planner__field input:hover,
+.study-budget-planner__field select:hover {
+  border-color: color-mix(in srgb, var(--periwinkle) 46%, var(--line-strong));
+}
+
+.open-access-finder__field input:focus-visible,
+.study-budget-planner .study-budget-planner__field input:focus-visible,
+.study-budget-planner__field select:focus-visible {
+  border-color: var(--periwinkle);
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.tool-field-help {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 0.82rem;
+  line-height: 1.5;
+}
+
+.open-access-finder__actions,
+.study-budget-planner__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  align-items: center;
+}
+
+.open-access-finder__lookup-status {
+  min-height: 4.5rem;
+  padding-top: 0.75rem;
+}
+
+.open-access-finder__lookup-status:empty {
+  min-height: 1rem;
+  padding-top: 0;
+}
+
+.open-access-finder__results,
+.study-budget-planner__results {
+  display: grid;
+  gap: 1.25rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  animation: tool-result-reveal 260ms ease-out both;
+}
+
+.open-access-finder__warning {
+  padding: 1rem 1.2rem;
+  border-left: 4px solid #c58a52;
+  border-radius: 0.65rem;
+}
+
+.open-access-finder__warning p:last-child {
+  margin: 0.45rem 0 0;
+}
+
+.open-access-finder__details {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.open-access-finder__explanation {
+  margin: 1rem 0 0;
+  color: var(--ink-soft);
+  font-weight: 680;
+}
+
+.study-budget-planner__form-sections {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.study-budget-planner .tool-form-section {
+  min-width: 0;
+  display: block;
+  margin: 0;
+  padding: clamp(1.15rem, 3vw, 1.8rem);
+  border: 1px solid var(--line);
+  border-left: 2px solid color-mix(in srgb, var(--periwinkle) 48%, transparent);
+  border-radius: 0.8rem;
+  background: var(--surface);
+}
+
+.study-budget-planner .tool-field-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.study-budget-planner__toggle {
+  min-width: 0;
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: 1.25rem minmax(0, 1fr);
+  gap: 0.65rem;
+  align-items: start;
+  color: var(--ink-soft);
+  cursor: pointer;
+  font-size: 0.86rem;
+  font-weight: 680;
+  line-height: 1.45;
+}
+
+.study-budget-planner__toggle input {
+  width: 1.2rem;
+  height: 1.2rem;
+  margin-top: 0.08rem;
+  accent-color: var(--periwinkle);
+}
+
+.study-budget-planner__result-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  margin: 0;
+  background: transparent;
+}
+
+.study-budget-planner__result-card {
+  min-width: 0;
+  padding: 1.15rem;
+  border-radius: 0.7rem;
+}
+
+.study-budget-planner__result-card h3 {
+  margin-bottom: 0.8rem;
+  font-family: inherit;
+  font-size: 1.05rem;
+  font-weight: 780;
+  letter-spacing: -0.01em;
+}
+
+.study-budget-planner__result-card .tool-metric-grid {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.study-budget-planner__summary dd,
+.tool-calculation-breakdown dd {
+  font-variant-numeric: tabular-nums;
+}
+
+.tool-calculation-breakdown .study-budget-planner__actions {
+  margin-top: 1rem;
+}
+
+@media (max-width: 56rem) {
+  .open-access-finder__boundaries,
+  .study-budget-planner__boundaries,
+  .study-budget-planner__form-sections {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .tool-metric-grid,
+  .study-budget-planner__result-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 42rem) {
+  .tool-external-boundary,
+  .tool-privacy {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .tool-metric-grid,
+  .open-access-finder__details,
+  .study-budget-planner__result-grid,
+  .study-budget-planner .tool-field-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .tool-calculation-breakdown dl > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.25rem;
+  }
+
+  .open-access-finder__actions .button,
+  .study-budget-planner__actions .button {
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .open-access-finder__results,
+  .study-budget-planner__results {
+    animation: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .tool-external-boundary,
+  .tool-calculation-breakdown,
+  .tool-assumption-list,
+  .open-access-finder__warning,
+  .study-budget-planner__result-card {
+    border: 2px solid CanvasText;
+  }
+
+  .tool-external-boundary__providers li {
+    border-color: CanvasText;
+  }
+}
+
+@media print {
+  .open-access-finder > :not(.tool-hero, .open-access-finder__results),
+  .study-budget-planner > :not(.tool-hero, .study-budget-planner__results),
+  .open-access-finder .no-print,
+  .study-budget-planner .no-print {
+    display: none !important;
+  }
+
+  .open-access-finder,
+  .study-budget-planner {
+    width: 100% !important;
+    padding: 0 !important;
+    color: #000 !important;
+    background: #fff !important;
+  }
+
+  .open-access-finder .tool-hero,
+  .study-budget-planner .tool-hero {
+    display: block !important;
+    margin-bottom: 1rem;
+    padding: 0 !important;
+    border: 0 !important;
+    background: #fff !important;
+    box-shadow: none !important;
+  }
+
+  .open-access-finder .tool-hero__symbol,
+  .open-access-finder .tool-hero__metadata,
+  .study-budget-planner .tool-hero__symbol,
+  .study-budget-planner .tool-hero__metadata {
+    display: none !important;
+  }
+
+  .open-access-finder__results,
+  .study-budget-planner__results {
+    display: grid !important;
+    gap: 0.75rem;
+    animation: none !important;
+  }
+
+  .open-access-finder .tool-result-summary,
+  .open-access-finder .tool-result-section,
+  .open-access-finder__warning,
+  .study-budget-planner .tool-result-summary,
+  .study-budget-planner .tool-result-section,
+  .study-budget-planner__result-card,
+  .study-budget-planner__summary,
+  .tool-calculation-breakdown,
+  .tool-assumption-list {
+    color: #000 !important;
+    background: #fff !important;
+    box-shadow: none !important;
+    break-inside: avoid;
+  }
+}

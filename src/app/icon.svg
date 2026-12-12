@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-labelledby="title">
+  <title id="title">PsycheLab Open</title>
+  <rect width="64" height="64" rx="15" fill="#173f45"/>
+  <path d="M20 16h8v13h8V16h8v23c0 8-5 13-12 13s-12-5-12-13V16Zm8 21v2c0 4 1 6 4 6s4-2 4-6v-2h-8Z" fill="#f4f1e8"/>
+</svg>

@@ -1,0 +1,2 @@
+CREATE UNIQUE INDEX "ai_control_global_version_unique" ON "ai"."control_state" USING btree ("control_scope","version") WHERE "ai"."control_state"."control_scope" = 'global' and "ai"."control_state"."scope_id" is null;--> statement-breakpoint
+CREATE UNIQUE INDEX "ai_prompt_global_purpose_version_unique" ON "ai"."prompt_version" USING btree ("purpose","version") WHERE "ai"."prompt_version"."owner_organisation_id" is null;
